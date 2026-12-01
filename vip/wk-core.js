@@ -28,6 +28,9 @@
   // 失能／死亡年金眷屬加計
   function addPct(n, per, cap){ return Math.min(cap, Math.max(0, n)*per); }
 
+  // 職業傷病審查準則第 17 條：通勤途中有下列情形之一，不得視為職業傷害（只能以勞保普通事故申請）
+  var VIOL=[['priv','從事日常生活所必需以外的私人行為'],['nolic','未領有駕駛車種之駕駛執照駕車'],['susp','受吊扣期間、吊銷或註銷駕駛執照處分駕車'],['red','經有燈光號誌管制之交岔路口違規闖紅燈'],['rail','闖越鐵路平交道'],['dui','酒精濃度超過規定標準、吸食毒品、迷幻藥或管制藥品駕駛車輛'],['shoulder','未依規定使用高速公路或快速公路路肩'],['race','駕駛車輛在道路上競駛、競技、蛇行或以其他危險方式駕駛車輛'],['wrong','駕駛車輛不按遵行之方向行駛']];
+  function violated(w){ return w.kind!=='gen' && w.occType==='commute' && !!w.viol && VIOL.some(function(v){ return w.viol[v[0]]==='1'; }); }
   function compute(w, ctx){ w=w||{}; ctx=ctx||{}; var R={notes:[], ins:{items:[], ann:[], cmp:null, title:''}, emp:{items:[], offsets:[], total:0, offTotal:0, net:0, excess:0, na:''}, civ:{items:[], gross:0, fault:0, afterFault:0, ded:[], net:0}, flags:{}};
     var occ = w.kind!=='gen', death = w.event==='death', ins=R.ins;
     var add=function(arr,key,label,amt,formula,extra){ amt=Math.round(amt||0); if(!(amt>0) && !(extra&&extra.zero)) return null; var o=Object.assign({key:key,label:label,amt:amt,formula:formula||''}, extra||{}); arr.push(o); return o; };
@@ -75,14 +78,17 @@
           else ins.ann.push({key:'gSurvAnn', label:'遺屬年金', monthly:sa+sp, formula:fmt(W60)+' × '+(Math.round(Y*100)/100)+' 年 × 1.55%（最低 3,000）'+(sp?' ＋ 每多 1 人加 25%（'+fmt(sp)+'）':''), note:'已領失能年金或老年年金者死亡，依原年金的半數發給'}); } }
       if(sel.birth){ var nb=Math.max(1,num(w.birthN)||1); add(ins.items,'gBirth','生育給付', d6*60*nb, '平均日投保薪資 '+d6+' 元 × 60 日'+(nb>1?' × '+nb+'（多胞胎）':'')); }
     }
+    if(violated(w)){ ins.items=[]; ins.ann=[]; ins.cmp=null; R.oSick=0; ins.title='職災保險給付（不得視為職業傷害，不給付）'; R.flags.viol=true;
+      R.notes.push('通勤途中有職業傷病審查準則第 17 條的情形（例：闖紅燈、無照、酒駕），不得視為職業傷害：沒有職災保險給付，也沒有雇主的勞基法補償。請在「基本資料」按「改為勞保普通事故」，改算勞保普通事故給付（普通傷病給付限住院）。'); }
     ins.total=ins.items.reduce(function(a,x){ return a+x.amt; },0);
     // ================= B. 雇主補償（勞基法第 59 條）=================
     var E=R.emp, emp=E.items;
     if(!occ) E.na='普通事故不是職業災害，雇主沒有勞基法第 59 條的補償責任。';
+    else if(R.flags.viol) E.na='通勤途中有審查準則第 17 條的情形，不得視為職業傷害，雇主沒有勞基法第 59 條的補償責任。';
     else if(w.laborStd==='0') E.na='不適用勞基法的工作者沒有第 59 條補償；雇主若已給與賠償或補償，於勞工請領職災保險給付後，可主張抵充並請求返還（災保法第 90 條第 2 項）。';
     else {
       var aw=num(w.avgWage), ow=num(w.origWage)||aw, Wi2=num(w.insWage), diffOK = w.insured!=='no';
-      if(w.occType==='commute') R.notes.push('通勤職災：本系統預設雇主仍負勞基法第 59 條補償（依使用者設定）；實務上有爭議，個案請再確認。');
+      if(w.occType==='commute') R.notes.push('通勤職災：雇主負勞基法第 59 條補償（本系統預設）；原則上沒有對雇主的民法侵權賠償，對肇事者的求償請用車禍賠償計算系統另外計算。');
       add(emp,'eMed','醫療補償（必要醫療費用）', num(w.medPaid), '依收據；職保醫療給付已支付的部分不重複請求', {sec:1});
       var wm=num(w.wageMonths), wd=num(w.wageDays);
       add(emp,'eWage','原領工資補償', ow*wm + ow/30*wd, fmt(ow)+' 元'+(wm?' × '+wm+' 個月':'')+(wd?(wm?' ＋ ':' ÷ 30 × ')+(wm?fmt(ow)+' ÷ 30 × ':'')+wd+' 日':''), {sec:2});
@@ -117,6 +123,7 @@
         add(ci,'cLwc','勞動能力減損', ask>0&&ask<full?ask:full, fmt(mon)+' × 12 × '+(ratio*100).toFixed(2)+'%＝每年 '+fmt(yearly)+' 元 × 霍夫曼 '+hf.toFixed(8)+'（'+(Math.round(yr*10000)/10000)+' 年）＝'+fmt(full)+' 元'+(ask>0&&ask<full?'；請求 '+fmt(ask)+' 元（不逾聲明）':'')+'；'+rs);
         C.lwcInfo={yearly:yearly, h:hf, years:yr, full:full}; }
       add(ci,'cSol','精神慰撫金', num(cv.solatium)); add(ci,'cOth','其他費用', num(cv.other), cv.otherNote||''); }
+    if(w.kind!=='gen' && w.occType==='commute' && cv.empTort!=='1'){ ci.length=0; C.na='通勤事故原則上只有勞基法補償，沒有對雇主的民法侵權賠償（例外情形可在「民事賠償」打開）。'; }
     C.gross=ci.reduce(function(a,x){ return a+x.amt; },0);
     var fp=Math.min(100,Math.max(0,num(cv.fault))); C.fault=fp; C.afterFault=Math.round(C.gross*(1-fp/100));
     if(E.excess>0 && cv.art60!=='0') C.ded.push({label:'勞基法第 60 條：雇主補償溢抵部分', amt:E.excess});
@@ -155,5 +162,5 @@
     return D; }
 
   root.WK={version:'1.00', LABDAY:LABDAY, OCCDAY:OCCDAY, num:num, fmt:fmt, day:day, H:H, Hf:Hf, legalAge:legalAge, oldAnnuity:oldAnnuity, ageAt:ageAt, yearsBetween:yearsBetween, addY:addY, addD:addD,
-    compute:compute, oldCompare:oldCompare, disVsOld:disVsOld, deadlines:deadlines};
+    compute:compute, VIOL:VIOL, violated:violated, oldCompare:oldCompare, disVsOld:disVsOld, deadlines:deadlines};
 })(typeof window!=='undefined'?window:globalThis);
