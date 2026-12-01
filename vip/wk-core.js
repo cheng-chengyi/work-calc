@@ -87,11 +87,12 @@
       var wm=num(w.wageMonths), wd=num(w.wageDays);
       add(emp,'eWage','原領工資補償', ow*wm + ow/30*wd, fmt(ow)+' 元'+(wm?' × '+wm+' 個月':'')+(wd?(wm?' ＋ ':' ÷ 30 × ')+(wm?fmt(ow)+' ÷ 30 × ':'')+wd+' 日':''), {sec:2});
       if(w.term40==='1') add(emp,'eTerm','醫療期間屆滿 2 年未癒：一次給付 40 個月平均工資（終結補償）', aw*40, fmt(aw)+' × 40 個月', {sec:2});
-      if(!death && disLv){ var od2=OCCDAY[disLv];
+      if((disLv&&!death || death) && !(aw>0)) R.notes.push('請在「基本資料」填平均工資，才能算勞基法失能、死亡補償。');
+      if(!death && disLv && aw>0){ var od2=OCCDAY[disLv];
         if(diffOK){ var gap=Math.max(0,aw-Wi2); add(emp,'eDis','失能補償差額', gap/30*od2, '（平均工資 '+fmt(aw)+' − 職保投保薪資 '+fmt(Wi2)+'）÷ 30 × 第 '+disLv+' 等級 '+od2+' 日（災保法第 90 條第 3 項）', {sec:3, zero:true});
           if(!(gap>0)) R.notes.push('平均工資未高於職保投保薪資：失能補償由職災保險給付全額抵充，雇主不必再補差額。'); }
         else add(emp,'eDis','失能補償（雇主未加保，全額）', aw/30*od2, fmt(aw)+' ÷ 30 × 第 '+disLv+' 等級 '+od2+' 日', {sec:3}); }
-      if(death){ if(diffOK){ var gap2=Math.max(0,aw-Wi2); add(emp,'eFun','喪葬費差額', gap2*5, '（'+fmt(aw)+' − '+fmt(Wi2)+'）× 5 個月', {sec:4, zero:true}); add(emp,'eDeath','死亡補償差額', gap2*40, '（'+fmt(aw)+' − '+fmt(Wi2)+'）× 40 個月（災保法第 90 條第 3 項）', {sec:4, zero:true}); }
+      if(death && aw>0){ if(diffOK){ var gap2=Math.max(0,aw-Wi2); add(emp,'eFun','喪葬費差額', gap2*5, '（'+fmt(aw)+' − '+fmt(Wi2)+'）× 5 個月', {sec:4, zero:true}); add(emp,'eDeath','死亡補償差額', gap2*40, '（'+fmt(aw)+' − '+fmt(Wi2)+'）× 40 個月（災保法第 90 條第 3 項）', {sec:4, zero:true}); }
         else { add(emp,'eFun','喪葬費（雇主未加保）', aw*5, fmt(aw)+' × 5 個月', {sec:4}); add(emp,'eDeath','死亡補償（雇主未加保）', aw*40, fmt(aw)+' × 40 個月', {sec:4}); } }
       E.total=emp.reduce(function(a,x){ return a+x.amt; },0);
       // 抵充（勞基法第 59 條但書）：已領的保險給付、雇主已付金額
