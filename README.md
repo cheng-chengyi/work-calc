@@ -1,6 +1,7 @@
-# 勞保職災計算系統 VIP 版
+# 勞保職災計算系統
 
-https://cheng-chengyi.github.io/work-calc/
+- 正式版：https://cheng-chengyi.github.io/work-calc/
+- VIP 版：https://cheng-chengyi.github.io/work-calc/vip/
 
 © 鄭正一（bestmethod.com.tw）版權所有，未經授權不得重製、改作或散布。
 
