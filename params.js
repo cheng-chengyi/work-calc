@@ -65,7 +65,7 @@ window.CALC_PARAMS = {
       { max: 1e9, lo: 100, hi: 212.5, n: 8, mid: 175, label: "醫療費逾 100 萬元" }
     ],
     death: {
-      all: { lo: 80, hi: 150, n: 1633, label: "全部請求人" },
+      all: { lo: 80, hi: 150, n: 1633, label: "全部請求權人" },
       rel: {
         spouse: { lo: 100, hi: 150, n: 667, label: "配偶" },
         child: { lo: 80, hi: 120, n: 1072, label: "子女" },
@@ -82,9 +82,9 @@ window.CALC_PARAMS = {
       noRight: "兄弟姊妹、祖父母、孫子女不是民法第 194 條所列請求權人；樣本中這類請求幾乎都因請求資格被駁回。"
     },
     fam: {
-      all: { lo: 20, hi: 50, n: 427, label: "全部請求人" },
+      all: { lo: 20, hi: 50, n: 427, label: "全部請求權人" },
       rel: { spouse: { lo: 25, hi: 80, n: 189, label: "配偶" }, child: { lo: 20, hi: 45, n: 238, label: "子女" }, father: { lo: 27.5, hi: 100, n: 116, label: "父" }, mother: { lo: 20, hi: 80, n: 158, label: "母" } },
-      note: "民法第 195 條第 3 項須情節重大；樣本中約 29% 的請求人次被全部駁回。"
+      note: "民法第 195 條第 3 項須情節重大；樣本中約 29% 的請求權人次被全部駁回。"
     }
   },
   // 實務參考（去識別化）
